@@ -174,7 +174,7 @@ seçildi, çünkü MAE ortalamaya yakın temkinli modeli ödüllendiriyordu. (3)
 (5) Renk/trend/desen özellikleri her epoch yerine bir kez hesaplanıp önbelleğe alındı (CPU darboğazı).
 
 **Eğitim kaydı.** Aşağıdaki ekran görüntüsü tam eğitim sırasında Colab'dan (T4 GPU) alındı: üstte kural tabanlı D1'in
-ölçümü, altta D2 deneyinin epoch kayıtları (epoch başına ~195 sn). Deney hücresi o sırada 1 sa 47 dk'dır çalışıyordu.
+ölçümü, altta D2 deneyinin epoch kayıtları.
 
 ![Colab eğitim kaydı](colab_egitim.png)
 
@@ -278,6 +278,17 @@ fotoğrafı Firestore'dan okur, analiz eder ve sonucu kombine yazar. Uygulama ko
 ekrana kendiliğinden düşer. Servis ayrıca 15 saniyede bir bekleyen kombinleri tarar. Yedek demo arayüzü:
 `python demo_gradio.py`.
 
+**Gerçek fotoğraf örnekleri.** Tam eğitimli modelle Gradio demosunda denenen 4 giyilmiş kombin fotoğrafı:
+
+![Gradio demosunda 4 gerçek kombin](demo_ornekler.png)
+
+Puanlar 3,24-4,09 aralığında; sade nötr kombinler (1, 2) daha düşük, renk ve desen olarak bütünlüklü kombinler
+(3: bordo kazak + kareli etek, 4: bebek mavisi hırka + puantiyeli etek) daha yüksek puan aldı. Desen modeli
+kareli ve puantiyeli etekleri doğru tanıdı; 2. kombindeki çizgili atkıyı ise kaçırdı. Renk çıkarımında bir sorun
+görüldü: 3. kombinin paletinde bordo kazak ve ayakkabının, 4. kombinin paletinde bebek mavisi hırkanın rengi yok.
+Palet, kişi maskesindeki pikseller üzerinde K-means ile çıkarıldığı için geniş alan kaplayan nötr tonlar (etek,
+şal, maske sınırındaki arka plan) kümeleri dolduruyor ve baskın ama daha küçük alanlı renkli parça kaçabiliyor.
+
 Gerçek uygulama fotoğraflarında ölçüm için `training/export_app_ratings.py` kullanıcı puanlarını test
 kümesine çevirir, `training/evaluate.py` aynı çıkarım hattını bu kümede ölçer. Şu an uygulamada yeterli
 sayıda puanlanmış kombin olmadığı için bu ölçüm raporlanmadı.
@@ -290,6 +301,7 @@ sayıda puanlanmış kombin olmadığı için bu ölçüm raporlanmadı.
 * Literatürle (Han AUC 0,90) 0,13'lük fark sürüyor; model parçalar arası ilişkiyi ayrıca modellemiyor.
 * Rastgele negatif üretimi bazen gerçekten uyumlu kombin üretiyor (etiket gürültüsü).
 * Alan farkı: eğitim beyaz zeminli ürün kolajı, kullanıcı giyilmiş fotoğraf yüklüyor (segmentasyonla azaltıldı).
+* Renk paleti bazen baskın kıyafet rengini kaçırıyor (demoda bordo kazak, bebek mavisi hırka; bkz. 6. bölüm).
 * Puan etiketi beğeniden türetildi; beğeni popülerliği de ölçer.
 * Desen etiketleri ürün adından, gürültülü; az örnekli sınıflar zayıf.
 * Polyvore kombinleri 2010'ların modası; trend listesi elle güncelleniyor.
@@ -297,6 +309,7 @@ sayıda puanlanmış kombin olmadığı için bu ölçüm raporlanmadı.
 **Gelecek çalışmalar**
 
 * Negatifleri renk ailesi farklı olacak şekilde seçmek (daha temiz etiket).
+* Renk paletini parça bazında (üst, alt, ayakkabı ayrı) çıkarmak ve doygun renklere ağırlık vermek.
 * Uygulamadan 30-50 gerçek fotoğrafın ekip tarafından puanlanması ve gerçek fotoğraf MAE'sinin raporlanması.
 * DeepFashion2 ile kıyafet tespiti (YOLO) ve parça bazlı puanlama.
 * Parçalar arası dikkat (Transformer) ile bütün kombin modellemesi.
