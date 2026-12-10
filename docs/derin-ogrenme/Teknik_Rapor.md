@@ -173,6 +173,11 @@ seçildi, çünkü MAE ortalamaya yakın temkinli modeli ödüllendiriyordu. (3)
 5 kat yüksek öğrenme oranı verildi (ayrık öğrenme oranı). (4) Tüm train verisi ve 12 epoch kullanıldı.
 (5) Renk/trend/desen özellikleri her epoch yerine bir kez hesaplanıp önbelleğe alındı (CPU darboğazı).
 
+**Eğitim kaydı.** Aşağıdaki ekran görüntüsü tam eğitim sırasında Colab'dan (T4 GPU) alındı: üstte kural tabanlı D1'in
+ölçümü, altta D2 deneyinin epoch kayıtları (epoch başına ~195 sn). Deney hücresi o sırada 1 sa 47 dk'dır çalışıyordu.
+
+![Colab eğitim kaydı](colab_egitim.png)
+
 ### 4.5 Deneyler (ablasyon)
 
 | Deney | Açıklama |
