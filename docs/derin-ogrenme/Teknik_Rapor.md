@@ -278,16 +278,17 @@ fotoğrafı Firestore'dan okur, analiz eder ve sonucu kombine yazar. Uygulama ko
 ekrana kendiliğinden düşer. Servis ayrıca 15 saniyede bir bekleyen kombinleri tarar. Yedek demo arayüzü:
 `python demo_gradio.py`.
 
-**Gerçek fotoğraf örnekleri.** Tam eğitimli modelle Gradio demosunda denenen 4 giyilmiş kombin fotoğrafı:
+**Gerçek fotoğraf örnekleri.** Tam eğitimli modelle Gradio demosunda denenen 6 giyilmiş kombin fotoğrafı:
 
-![Gradio demosunda 4 gerçek kombin](demo_ornekler.png)
+![Gradio demosunda 6 gerçek kombin](demo_ornekler.png)
 
-Puanlar 3,24-4,09 aralığında; sade nötr kombinler (1, 2) daha düşük, renk ve desen olarak bütünlüklü kombinler
-(3: bordo kazak + kareli etek, 4: bebek mavisi hırka + puantiyeli etek) daha yüksek puan aldı. Desen modeli
-kareli ve puantiyeli etekleri doğru tanıdı; 2. kombindeki çizgili atkıyı ise kaçırdı. Renk çıkarımında bir sorun
-görüldü: 3. kombinin paletinde bordo kazak ve ayakkabının, 4. kombinin paletinde bebek mavisi hırkanın rengi yok.
-Palet, kişi maskesindeki pikseller üzerinde K-means ile çıkarıldığı için geniş alan kaplayan nötr tonlar (etek,
-şal, maske sınırındaki arka plan) kümeleri dolduruyor ve baskın ama daha küçük alanlı renkli parça kaçabiliyor.
+Puanlar 3,24-4,40 aralığında; sade nötr kombinler (1, 2) daha düşük, renk ve desen olarak bütünlüklü kombinler
+(3-6) daha yüksek puan aldı. Desen modeli kareli, puantiyeli ve çiçekli etekleri doğru tanıdı; 6. kombindeki ekose
+(argyle) kazağı "kareli" saydı (7 sınıfta argyle yok, en yakın sınıf) ve 2. kombindeki çizgili atkıyı kaçırdı.
+Renk çıkarımında tekrarlayan bir sorun görüldü: paletlerde 3. kombinin bordo kazak ve ayakkabısı, 4. kombinin
+bebek mavisi hırkası, 5. kombinin pembe hırkası ve 6. kombinin kırmızı çantası yok. Muhtemel neden: palet, kişi
+maskesindeki pikseller üzerinde K-means ile çıkarıldığı için geniş alan kaplayan nötr ve açık tonlar (etek, şal,
+iç giyim, maske sınırındaki arka plan) kümeleri dolduruyor, daha küçük alanlı ama baskın renkli parça kaçıyor.
 
 Gerçek uygulama fotoğraflarında ölçüm için `training/export_app_ratings.py` kullanıcı puanlarını test
 kümesine çevirir, `training/evaluate.py` aynı çıkarım hattını bu kümede ölçer. Şu an uygulamada yeterli
@@ -301,7 +302,7 @@ sayıda puanlanmış kombin olmadığı için bu ölçüm raporlanmadı.
 * Literatürle (Han AUC 0,90) 0,13'lük fark sürüyor; model parçalar arası ilişkiyi ayrıca modellemiyor.
 * Rastgele negatif üretimi bazen gerçekten uyumlu kombin üretiyor (etiket gürültüsü).
 * Alan farkı: eğitim beyaz zeminli ürün kolajı, kullanıcı giyilmiş fotoğraf yüklüyor (segmentasyonla azaltıldı).
-* Renk paleti bazen baskın kıyafet rengini kaçırıyor (demoda bordo kazak, bebek mavisi hırka; bkz. 6. bölüm).
+* Renk paleti bazen baskın kıyafet rengini kaçırıyor (demoda bordo, bebek mavisi, pembe, kırmızı; bkz. 6. bölüm).
 * Puan etiketi beğeniden türetildi; beğeni popülerliği de ölçer.
 * Desen etiketleri ürün adından, gürültülü; az örnekli sınıflar zayıf.
 * Polyvore kombinleri 2010'ların modası; trend listesi elle güncelleniyor.
