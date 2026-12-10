@@ -59,15 +59,16 @@ uyumluluk testinin %97'si (6.877/7.076) ve train kombinlerinin %82'si için en a
   için desen kelimesi içermeyen giyilebilir ürünler eklenir.
 * **Ayrım:** Polyvore'un kendi train/val/test bölümü kullanıldı; aynı kombin iki kümede bulunmaz (sızıntı yok).
 
-### 2.3 Eğitimde kullanılan veri (hızlı mod)
+### 2.3 Eğitimde kullanılan veri (tam eğitim)
 
-Colab'da süre kısıtı nedeniyle defterin **hızlı modu** çalıştırıldı.
+En az 2 parça görseli olan tüm train kombinleri kullanıldı. Her gerçek kombin için bir uyumsuz kombin üretildiğinden
+kümeler dengelidir.
 
 | Küme | Görsel | Uyumlu | Uyumsuz |
 |---|---|---|---|
-| train | 1.600 | 800 | 800 |
-| val | 600 | 300 | 300 |
-| test | 600 | 300 | 300 |
+| train | 32.226 | 16.113 | 16.113 |
+| val | 2.952 | 1.476 | 1.476 |
+| test | 6.050 | 3.025 | 3.025 |
 | Han uyumluluk testi | 6.877 | — | — |
 
 Desen modeli verisi (ürün görseli):
@@ -119,7 +120,7 @@ bir set alır ve ikili (uyumlu/uyumsuz) karar verir. Bizim kullanıcımız ise t
 
 * **Neden CNN?** Desen, doku ve renk geçişleri yerel piksel örüntüleridir. Evrişim ve ağırlık paylaşımı bu
   örüntüleri konumdan bağımsız öğrenir. Veride zaman ekseni olmadığı için RNN/LSTM/GRU'nun ardışıklık
-  varsayımı gereksizdir (Han vd. kombine yapay bir sıra dayatmak zorunda kalmıştır). Yaklaşık 16 bin
+  varsayımı gereksizdir (Han vd. kombine yapay bir sıra dayatmak zorunda kalmıştır). Yaklaşık 32 bin
   görselle sıfırdan Transformer (ViT) eğitmek veri açısından verimsizdir; ImageNet ön-eğitimli bir CNN ile
   transfer öğrenme daha uygundur.
 * **Neden EfficientNet-B0?** ResNet-50'nin (~25 M parametre) beşte biri parametreyle benzer ImageNet
@@ -153,20 +154,24 @@ EfficientNet-B0 + Dropout 0,3 + Linear(1280→7). Toplam 4.016.515 parametre. Uy
 
 | Ayar | Uyum puanı modeli | Desen modeli |
 |---|---|---|
-| Kayıp | Smooth L1 (Huber) | Sınıf ağırlıklı çapraz entropi + etiket yumuşatma 0,1 |
+| Kayıp | Smooth L1 + ikili çapraz entropi (hibrit) | Sınıf ağırlıklı çapraz entropi + etiket yumuşatma 0,1 |
 | Optimizasyon | AdamW, ağırlık azaltma 1e-4 | AdamW, ağırlık azaltma 1e-4 |
-| Öğrenme oranı | Baş 1e-3, ince ayar 1e-4 (kosinüs) | Baş 1e-3, ince ayar 1e-4 |
-| Aşamalar | İlk 3 epoch omurga donuk, sonra ince ayar | İlk 2 epoch omurga donuk, sonra ince ayar |
-| Epoch (tam / hızlı mod) | 12 / **3** | 10 / **3** |
+| Öğrenme oranı | Baş 1e-3; ince ayarda omurga 1e-4, baş 5e-4 (kosinüs) | Baş 1e-3, ince ayar 1e-4 |
+| Aşamalar | İlk 2 epoch omurga donuk, sonra ince ayar | İlk 2 epoch omurga donuk, sonra ince ayar |
+| Epoch | En fazla 12 (D4 10. epoch'ta erken durdu) | 12 |
 | Batch | 32 | 64 |
-| Erken durdurma | val MAE 4 epoch iyileşmezse | val makro F1 3 epoch iyileşmezse |
+| Model seçimi / erken durdurma | val AUC, 4 epoch iyileşmezse dur | val makro F1, 3 epoch iyileşmezse dur |
 | Veri artırma | Rastgele kırpma, yatay çevirme, parlaklık/kontrast (ton değişmez) | Aynı |
 | Donanım | Google Colab T4 GPU, karışık hassasiyet (AMP) | Aynı |
 | Tohum | 42 | 42 |
 
-**Önemli not (hızlı mod):** Puan modelinde donuk aşama 3 epoch, toplam eğitim de 3 epoch olduğu için ince
-ayar aşamasına hiç geçilmedi. Bu nedenle D3 ve D4 deneyleri fiilen donuk omurgayla çalıştı. Desen modelinde
-ise 3. epoch ince ayar epoch'udur.
+**Hızlı moddan sonraki iyileştirmeler.** İlk deneme (hızlı mod: 1.600 görsel, 3 epoch, yalnız Smooth L1, val MAE
+ile seçim) test AUC 0,59'da kaldı; hata analizi tahminlerin ortalamaya (≈2,5) sıkıştığını gösterdi. Bunun
+üzerine: (1) kayba uyumlu/uyumsuz ikili çapraz entropi terimi eklendi; puan yine `1 + 4·sigmoid(z)` olarak
+okunur, ikili terim aynı `z` çıktısını iki sınıfı ayırmaya zorlar. (2) En iyi ağırlık val MAE yerine val AUC ile
+seçildi, çünkü MAE ortalamaya yakın temkinli modeli ödüllendiriyordu. (3) İnce ayarda yeni katmanlara omurgadan
+5 kat yüksek öğrenme oranı verildi (ayrık öğrenme oranı). (4) Tüm train verisi ve 12 epoch kullanıldı.
+(5) Renk/trend/desen özellikleri her epoch yerine bir kez hesaplanıp önbelleğe alındı (CPU darboğazı).
 
 ### 4.5 Deneyler (ablasyon)
 
@@ -174,41 +179,43 @@ ise 3. epoch ince ayar epoch'udur.
 |---|---|
 | D1 | Kural tabanlı, eğitimsiz: `1 + 4·(0,6·renk uyumu + 0,4·trend) − 0,5·desen çatışması` |
 | D2 | EfficientNet-B0, omurga hep donuk, + yardımcı vektör |
-| D3 | EfficientNet-B0, ince ayar planlı, sadece görsel (yardımcı vektör yok) |
-| D4 | EfficientNet-B0, ince ayar planlı, + renk/trend/desen yardımcı vektörü |
+| D3 | EfficientNet-B0, ince ayar, sadece görsel (yardımcı vektör yok) |
+| D4 | EfficientNet-B0, ince ayar, + renk/trend/desen yardımcı vektörü (ana model) |
 
 ## 5. Sonuçlar
 
-### 5.1 Uyum puanı (Polyvore test kümesi, 600 görsel; Han testi, 6.877 kombin)
+### 5.1 Uyum puanı (Polyvore test kümesi, 6.050 görsel; Han testi, 6.877 kombin)
 
 | Deney | MAE ↓ | Spearman ↑ | Doğruluk | F1 | AUC | Han AUC |
 |---|---|---|---|---|---|---|
-| D1 Kural tabanlı | 1,839 | 0,034 | 0,500 | 0,667 | 0,517 | 0,521 |
-| D2 Donuk omurga + özellikler | 1,431 | 0,178 | 0,522 | 0,647 | 0,590 | 0,593 |
-| D3 Sadece görsel (fiilen donuk) | 1,431 | 0,174 | 0,528 | 0,652 | 0,590 | 0,588 |
-| D4 Görsel + özellikler (fiilen donuk) | 1,431 | 0,178 | 0,522 | 0,647 | 0,590 | 0,593 |
+| D1 Kural tabanlı | 1,819 | 0,055 | 0,500 | 0,667 | 0,527 | 0,521 |
+| D2 Donuk omurga + özellikler | 1,279 | 0,364 | 0,601 | 0,688 | 0,708 | 0,689 |
+| D3 İnce ayar, sadece görsel | **1,122** | **0,506** | **0,676** | 0,731 | **0,794** | **0,769** |
+| D4 İnce ayar + özellikler | 1,134 | 0,499 | 0,675 | 0,731 | 0,791 | 0,767 |
 
-Doğruluk ve F1 için puan 2'nin üstündeyse "uyumlu" sayıldı. AUC eşikten bağımsızdır.
+Doğruluk ve F1 için puan 2'nin üstündeyse "uyumlu" sayıldı. AUC eşikten bağımsızdır. Hızlı moddaki ilk denemede
+D4 test AUC'si 0,590, MAE'si 1,431 idi.
 
 ![Deney karşılaştırması](../../ml/results/figures/deney_karsilastirma.png)
 
 **Yorum.**
 
-* **Öğrenmenin katkısı açık:** D1 → D2 ile MAE 1,84 → 1,43, test AUC 0,52 → 0,59, Spearman 0,03 → 0,18.
-  Kural tabanlı yöntem neredeyse rastgele (AUC 0,52); renk kuralları uyumlu ve uyumsuz kombinleri ayıramıyor
-  (ortalama tahmin 4,16 ve 4,12).
-* **D2 = D4:** Hızlı modda ince ayar aşamasına geçilmediği için D4, D2 ile aynı yapılandırmaya dönüştü ve
-  aynı tohumla birebir aynı sonucu verdi.
-* **Yardımcı özelliklerin katkısı (D3 → D4):** Han AUC 0,588 → 0,593. Bu kısa eğitimde anlamlı sayılamayacak
-  kadar küçük.
-* **Literatürle karşılaştırma:** Han vd. Bi-LSTM 0,90, Cucurull vd. 0,99. Bizim 0,59'umuz bu değerlerin
-  oldukça altında. Nedenleri: (1) 3 epoch ve 1.600 eğitim görseli, (2) donuk omurga, (3) tek kolaj görüntüsü
-  ile parça başına ayrı gömme yerine bütüncül tahmin, (4) aynı kategoriden üretilen daha zor negatifler.
-  Tam eğitim (12 epoch, 16.000 görsel) defterde `HIZLI = False` ile tek tıkla çalışır.
+* **Öğrenmenin katkısı:** D1 → D4 ile MAE 1,82 → 1,13, test AUC 0,53 → 0,79, Spearman 0,06 → 0,50. Kural tabanlı
+  yöntem neredeyse rastgele (AUC 0,53); uyumlu ve uyumsuz kombinlere ortalama 4,14 ve 4,08 veriyor.
+* **İnce ayarın katkısı (D2 → D3/D4):** En büyük kazanç burada: test AUC 0,71 → 0,79, MAE 1,28 → 1,13.
+  ImageNet özellikleri tek başına yeterli değil; omurganın moda görsellerine uyarlanması gerekiyor.
+* **Yardımcı özelliklerin katkısı (D3 → D4):** Fark ölçüm gürültüsü düzeyinde (AUC 0,794 / 0,791). CNN, renk ve
+  desen bilgisini görselden zaten öğreniyor. Özellik vektörünün asıl değeri uygulamada açıklama notları
+  (renk düzeni, trend renkler, desen çatışması) üretmesidir. Uygulamada D4 kullanılır.
+* **Hızlı moddan iyileşme:** D4 test AUC 0,59 → 0,79, MAE 1,43 → 1,13 (bkz. 4.4).
+* **Literatürle karşılaştırma:** Han testinde AUC 0,77; Han vd. Bi-LSTM 0,90, Cucurull vd. 0,99. Fark sürüyor.
+  Nedenleri: (1) tek kolaj görüntüsünden bütüncül tahmin, parça başına ayrı gömme ve parçalar arası ilişki
+  modellemesi yok; (2) kombin başına en fazla 4 parça; (3) aynı kategoriden üretilen daha zor negatifler.
 
-**Kayıp eğrileri (D4).** Eğitim ve doğrulama kaybı birlikte düşüyor (train 1,014 → 0,954; val 0,986 → 0,952),
-doğrulama AUC'si her epoch arttı (0,566 → 0,583 → 0,597). Aşırı öğrenme görülmüyor; model henüz yetersiz
-öğrenmiş (underfitting) durumda ve daha uzun eğitimden fayda görecektir.
+**Kayıp eğrileri (D4).** İlk 2 donuk epoch'ta val AUC 0,66 → 0,67; ince ayar başlayınca 0,77'ye sıçradı ve
+6. epoch'ta 0,792 ile en yüksek değere ulaştı. Sonrasında eğitim kaybı düşmeye devam ederken (1,19 → 0,82)
+doğrulama kaybı yükseldi (1,30 → 1,41): aşırı öğrenme başladı. Erken durdurma 10. epoch'ta eğitimi kesti,
+6. epoch'un ağırlıkları kullanıldı.
 
 ![D4 kayıp eğrileri](../../ml/results/d4_finetune_aux/loss.png)
 
@@ -216,40 +223,39 @@ doğrulama AUC'si her epoch arttı (0,566 → 0,583 → 0,597). Aşırı öğren
 
 | Metrik | Değer |
 |---|---|
-| Doğruluk | **%69,8** (7 sınıfta şans düzeyi %14,3) |
-| Makro F1 | **0,631** |
+| Doğruluk | **%78,7** (7 sınıfta şans düzeyi %14,3) |
+| Makro F1 | **0,718** |
 
 | Sınıf | F1 |
 |---|---|
-| çiçekli | 0,790 |
-| çizgili | 0,786 |
-| kareli | 0,741 |
-| düz | 0,722 |
-| hayvan deseni | 0,560 |
-| puantiyeli | 0,509 |
-| geometrik | 0,310 |
+| çiçekli | 0,847 |
+| çizgili | 0,833 |
+| kareli | 0,811 |
+| düz | 0,803 |
+| puantiyeli | 0,706 |
+| hayvan deseni | 0,685 |
+| geometrik | 0,345 |
 
 ![Desen karışıklık matrisi](../../ml/results/pattern_effb0/confusion_test.png)
 ![Desen kayıp eğrisi](../../ml/results/pattern_effb0/loss.png)
 
-Desen modeli, tek ince ayar epoch'uyla bile güçlü bir sonuç verdi. En zayıf sınıflar en az örneği olan
-geometrik (33 test örneği) ve puantiyelidir. Karışmalar çoğunlukla düz ve geometrik sınıflarına doğrudur;
+Tam eğitimle doğruluk %69,8'den %78,7'ye, makro F1 0,631'den 0,718'e çıktı. En zayıf sınıf, en az örneği olan
+geometrik (130 eğitim, 33 test örneği); puantiyeli de az örnekli (153) olmasına rağmen 0,51'den 0,71'e yükseldi. Karışmalar çoğunlukla düz ve geometrik sınıflarına doğrudur;
 "geometrik" kelimesi ürün adlarında hem desen hem kesim için kullanıldığından etiketleri en gürültülü sınıftır.
 
 ### 5.3 Hata analizi
 
 ![En büyük hatalı test örnekleri](../../ml/results/figures/hata_analizi.png)
 
-* **Sıkışmış tahminler:** Testte tahminler 1,3-4,0 aralığında ve ortalama 2,5 civarında; uyumlu kombinlerin
-  ortalama tahmini 2,62, uyumsuzların 2,47. Model gerçek dağılımın (uyumsuz 1, uyumlu 3-5) iki ucunu
-  öğrenemeden ortalamaya yakın, temkinli tahmin yapıyor. En büyük 8 hatanın 7'si, hedefi 4,6-5,0 olup
-  1,5-2,1 tahmin edilen uyumlu kombinlerdir.
-* **Veri gürültüsü:** Bazı Polyvore "kombinleri" sadece aksesuardan oluşuyor (ayakkabı + çanta) ya da bir
-  ünlü fotoğrafı içeriyor. Bunlar kıyafet uyumu öğretmiyor.
+* **Tahminler artık ayrışıyor:** Hızlı modda uyumlu ve uyumsuz kombinlerin ortalama tahmini 2,62 ve 2,47 idi.
+  Tam eğitimde 3,50 ve 2,33; tahminler 1,0-4,9 aralığının tamamını kullanıyor.
+* **En büyük hatalar sahte kombinlere yüksek puan:** En büyük 8 hatanın 7'si, uyumsuz (hedef 1) olup 4,8-4,9
+  alan kombinlerdir. Rastgele seçilen parçalar tek renk ailesinde (beyaz-krem, sarı) kaldığında görsel olarak
+  gerçekten uyumlu görünüyor; yani negatif üretimi bazen uyumlu kombin üretiyor (etiket gürültüsü).
+* **Veri gürültüsü:** Bazı kombinlerde kıyafet yok; ruj, ataç, masa lambası gibi aksesuar ve ev eşyaları var.
+  Tek ters büyük hata, uyumlu bir kot gömlek + beyaz etek kombinine verilen 1,2'dir.
 * **Etiket gürültüsü:** Puan beğeni sayısından türetildiği için popülerliği de ölçer; az beğenili ama
   uyumlu kombinler düşük hedef alır.
-* **Ters hata:** Tek büyük ters hata, aynı kategoriden parçalarla üretilmiş ama tamamı siyah tonlarında olan
-  sahte bir kombine verilen 3,8'dir; tek renkli kombinler model için gerçekten uyumlu görünüyor.
 
 ## 6. Uygulama ve Demo
 
@@ -275,7 +281,9 @@ sayıda puanlanmış kombin olmadığı için bu ölçüm raporlanmadı.
 
 **Sınırlılıklar**
 
-* Kısa eğitim: 3 epoch, 1.600 eğitim görseli, puan modelinde ince ayar yapılmadı.
+* Renk/trend/desen özellikleri CNN'e ölçülebilir doğruluk katmadı (D3 ≈ D4); katkıları açıklanabilirlikte.
+* Literatürle (Han AUC 0,90) 0,13'lük fark sürüyor; model parçalar arası ilişkiyi ayrıca modellemiyor.
+* Rastgele negatif üretimi bazen gerçekten uyumlu kombin üretiyor (etiket gürültüsü).
 * Alan farkı: eğitim beyaz zeminli ürün kolajı, kullanıcı giyilmiş fotoğraf yüklüyor (segmentasyonla azaltıldı).
 * Puan etiketi beğeniden türetildi; beğeni popülerliği de ölçer.
 * Desen etiketleri ürün adından, gürültülü; az örnekli sınıflar zayıf.
@@ -283,7 +291,7 @@ sayıda puanlanmış kombin olmadığı için bu ölçüm raporlanmadı.
 
 **Gelecek çalışmalar**
 
-* Tam eğitim (12 epoch, 8.000 train kombin) ve ince ayar aşamasının etkisinin ölçülmesi.
+* Negatifleri renk ailesi farklı olacak şekilde seçmek (daha temiz etiket).
 * Uygulamadan 30-50 gerçek fotoğrafın ekip tarafından puanlanması ve gerçek fotoğraf MAE'sinin raporlanması.
 * DeepFashion2 ile kıyafet tespiti (YOLO) ve parça bazlı puanlama.
 * Parçalar arası dikkat (Transformer) ile bütün kombin modellemesi.
@@ -292,7 +300,7 @@ sayıda puanlanmış kombin olmadığı için bu ölçüm raporlanmadı.
 ## 8. Tekrar Üretme
 
 1. Colab'da `ml/notebooks/kombin_colab.ipynb` defterini açın, T4 GPU seçin.
-2. İlk hücrede `HIZLI = True` (bu rapordaki sonuçlar) veya `HIZLI = False` (tam eğitim) seçin ve tüm hücreleri
+2. İlk hücrede `HIZLI = False` (bu rapordaki tam eğitim, T4'te ~3 saat) veya `HIZLI = True` (~20 dk deneme) seçin ve tüm hücreleri
    çalıştırın. Veri hesap gerektirmeden GitHub ve Hugging Face'ten iner.
 3. Çıktılar Drive'da `kombin/results` ve `kombin/weights` altına kaydedilir. `results` klasörü bu repoda
    `ml/results/` olarak bulunur.
