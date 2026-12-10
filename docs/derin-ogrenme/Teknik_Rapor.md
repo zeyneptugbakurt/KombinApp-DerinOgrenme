@@ -290,6 +290,16 @@ bebek mavisi hırkası, 5. kombinin pembe hırkası ve 6. kombinin kırmızı ç
 maskesindeki pikseller üzerinde K-means ile çıkarıldığı için geniş alan kaplayan nötr ve açık tonlar (etek, şal,
 iç giyim, maske sınırındaki arka plan) kümeleri dolduruyor, daha küçük alanlı ama baskın renkli parça kaçıyor.
 
+**Renk paleti düzeltmesi.** İnceleme sonucunda asıl nedenin ten filtresi olduğu görüldü: baş ve elleri paletten
+çıkarmak için kullanılan YCbCr ten aralığı bordo, pembe ve kırmızı giysileri de ten sayıp siliyordu. Ten filtresi
+turuncuya yakın tonlarla (yaklaşık 2-45°) sınırlandı ve doygun renkli pikseller kişi maskesinin en az %3'ünü
+kapladığında ayrıca kümelenip paletteki en küçük nötr rengin yerine konur hâle getirildi (sadece uygulama ve demoda;
+eğitim özellikleri değişmedi). Sonuç: 3. kombinde bordo, 4'te bebek mavisi, 6'da kırmızı çanta artık palette;
+puanlar en fazla ±0,1 değişti. 5. kombindeki çok açık pembe çiçekler (doygunluk ≈0,1, beyaza çok yakın) hâlâ
+yakalanamıyor.
+
+![Renk paleti: düzeltme öncesi ve sonrası](renk_once_sonra.png)
+
 Gerçek uygulama fotoğraflarında ölçüm için `training/export_app_ratings.py` kullanıcı puanlarını test
 kümesine çevirir, `training/evaluate.py` aynı çıkarım hattını bu kümede ölçer. Şu an uygulamada yeterli
 sayıda puanlanmış kombin olmadığı için bu ölçüm raporlanmadı.
@@ -302,7 +312,7 @@ sayıda puanlanmış kombin olmadığı için bu ölçüm raporlanmadı.
 * Literatürle (Han AUC 0,90) 0,13'lük fark sürüyor; model parçalar arası ilişkiyi ayrıca modellemiyor.
 * Rastgele negatif üretimi bazen gerçekten uyumlu kombin üretiyor (etiket gürültüsü).
 * Alan farkı: eğitim beyaz zeminli ürün kolajı, kullanıcı giyilmiş fotoğraf yüklüyor (segmentasyonla azaltıldı).
-* Renk paleti bazen baskın kıyafet rengini kaçırıyor (demoda bordo, bebek mavisi, pembe, kırmızı; bkz. 6. bölüm).
+* Renk paleti çok açık pastel tonları (uçuk pembe) hâlâ kaçırabiliyor; bordo/kırmızı/mavi sorunu düzeltildi (bkz. 6. bölüm).
 * Puan etiketi beğeniden türetildi; beğeni popülerliği de ölçer.
 * Desen etiketleri ürün adından, gürültülü; az örnekli sınıflar zayıf.
 * Polyvore kombinleri 2010'ların modası; trend listesi elle güncelleniyor.
