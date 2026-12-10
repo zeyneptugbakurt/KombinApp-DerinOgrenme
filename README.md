@@ -7,6 +7,8 @@ renk uyumunu ve trend uyumunu puanlar, mağaza bilgisi girilmemiş parçalar iç
 
 Mobil Programlama + Derin Öğrenme ortak projesi. Ekip: Zeynep Tuğba Kurt, Rüya Taştan.
 
+**Derin Öğrenme dersi teslimi:** teknik rapor ve sunum [`docs/derin-ogrenme/`](docs/derin-ogrenme/) klasöründe.
+
 - Plan, CNN gerekçesi, görev paylaşımı, GitHub akışı: [`docs/PLAN.md`](docs/PLAN.md)
 - Veri şeması: [`firebase/SCHEMA.md`](firebase/SCHEMA.md)
 - Mobil kurulum: [`mobile/README.md`](mobile/README.md)
