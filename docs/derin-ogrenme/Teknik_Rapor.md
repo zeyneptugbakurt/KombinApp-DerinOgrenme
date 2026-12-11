@@ -4,8 +4,8 @@
 
 | Ad Soyad | Öğrenci No | Görev |
 |---|---|---|
-| Zeynep Tuğba Kurt | 24120205005 | Uyum puanı ve desen modelleri, veri hazırlama, deneyler, sunum |
-| Rüya Taştan | 24120205010 | FastAPI servisi, gerçek fotoğraf etiketleme ve testleri, modelin mobil uygulamaya entegrasyonu |
+| Zeynep Tuğba Kurt | 24120205005 | Veri hazırlama, uyum puanı ve desen modellerinin eğitimi, deneyler ve testler |
+| Rüya Taştan | 24120205010 | Problem ve literatür araştırması, FastAPI servisi, mobil uygulama entegrasyonu, canlı demo, sunum ve rapor |
 
 Kod: bu repo (`ml/` derin öğrenme, `mobile/` Flutter uygulaması). Tüm sonuç dosyaları `ml/results/` altında,
 eğitim defteri `ml/notebooks/kombin_colab.ipynb`.
