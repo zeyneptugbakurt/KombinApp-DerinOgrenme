@@ -285,8 +285,8 @@ ekrana kendiliğinden düşer. Servis ayrıca 15 saniyede bir bekleyen kombinler
 Puanlar 3,24-4,40 aralığında; sade nötr kombinler (1, 2) daha düşük, renk ve desen olarak bütünlüklü kombinler
 (3-6) daha yüksek puan aldı. Desen modeli kareli, puantiyeli ve çiçekli etekleri doğru tanıdı; 6. kombindeki ekose
 (argyle) kazağı "kareli" saydı (7 sınıfta argyle yok, en yakın sınıf) ve 2. kombindeki çizgili atkıyı kaçırdı.
-Renk çıkarımında tekrarlayan bir sorun görüldü: paletlerde 3. kombinin bordo kazak ve ayakkabısı, 4. kombinin
-bebek mavisi hırkası, 5. kombinin pembe hırkası ve 6. kombinin kırmızı çantası yok. Muhtemel neden: palet, kişi
+Görsel, aşağıdaki renk düzeltmesinden sonraki sonuçları gösterir. İlk denemede renk çıkarımında tekrarlayan bir sorun görüldü: paletlerde 3. kombinin bordo kazak ve ayakkabısı, 4. kombinin
+bebek mavisi hırkası, 5. kombinin pembe hırkası ve 6. kombinin kırmızı çantası yok. İlk tahminimiz şuydu: palet, kişi
 maskesindeki pikseller üzerinde K-means ile çıkarıldığı için geniş alan kaplayan nötr ve açık tonlar (etek, şal,
 iç giyim, maske sınırındaki arka plan) kümeleri dolduruyor, daha küçük alanlı ama baskın renkli parça kaçıyor.
 
