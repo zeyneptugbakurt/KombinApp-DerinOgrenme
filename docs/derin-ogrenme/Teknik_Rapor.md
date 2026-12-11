@@ -336,6 +336,14 @@ sayıda puanlanmış kombin olmadığı için bu ölçüm raporlanmadı.
 4. Servis: `ml/weights/` içine `outfit_scorer.pt` ve `pattern_classifier.pt` koyup
    `uvicorn app.main:app --port 8000` (ayrıntı `ml/README.md`).
 
+## 9. Yapay Zekâ Araçlarının Kullanımı
+
+Projede Anthropic'in Claude yapay zekâ asistanından yardım alındı. Claude; kodun yazılması ve hata
+ayıklanması, eğitim defterinin hazırlanması, literatür taramasının düzenlenmesi, bu raporun ve sunumun
+yazımında destek olarak kullanıldı. Problem seçimi, veri ve yöntem kararları, modellerin Colab'da eğitimi,
+sonuçların kontrolü ve yorumu ile gerçek fotoğraflarla yapılan testler ekip tarafından yapıldı. Rapordaki
+tüm sayılar `ml/results/` altındaki eğitim çıktılarından alınmıştır.
+
 ## Kaynaklar
 
 * Han, X., Wu, Z., Jiang, Y.-G., Davis, L. S. (2017). Learning Fashion Compatibility with Bidirectional LSTMs. ACM Multimedia. arXiv:1707.05691
