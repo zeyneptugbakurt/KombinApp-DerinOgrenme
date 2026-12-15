@@ -1,11 +1,11 @@
 """OutfitScorer eğitimi (CNN + renk/trend/desen özellik birleşimi, 1-5 regresyon).
 
 Kullanım (ml/ klasöründen):
-    python -m training.train_scorer --name d3_finetune_aux \
+    python -m training.train_scorer --name d4_finetune_aux \
         --train data/outfit_scores_train.csv --val data/outfit_scores_val.csv \
         --test data/outfit_scores_test.csv --compat data/compat_test.csv
 
-Deneyler (sunumdaki tablo):
+Deneyler:
     d2_frozen      : --freeze-epochs 99   (omurga hep donuk, sadece baş eğitilir)
     d3_finetune    : --no-aux             (ince ayar, sadece görsel)
     d4_finetune_aux: varsayılan            (ince ayar + renk/trend/desen özellikleri)
@@ -48,16 +48,15 @@ def loader(csv, tf, use_aux, bs, shuffle, workers):
 
 
 class HybridLoss(nn.Module):
-    """Smooth L1 (1-5 puan regresyonu) + lambda * ikili çapraz entropi (uyumlu mu?).
+    """Smooth L1 (1-5 puan regresyonu) + bce_weight * ikili çapraz entropi (uyumlu mu?).
 
-    Sadece regresyon kaybıyla model tüm tahminleri ortalamaya (~2,5) sıkıştırıyordu
-    (hızlı mod hata analizi). İkili terim, uyumlu ve uyumsuz kombinleri ayıran sigmoid
+    Sadece regresyon kaybıyla model tüm tahminleri ortalamaya (~2,5) sıkıştırıyordu. İkili terim, uyumlu ve uyumsuz kombinleri ayıran sigmoid
     öncesi çıktıyı doğrudan güçlendirir; puan yine 1 + 4*sigmoid(z) olarak okunur.
     """
 
     def __init__(self, bce_weight: float = 1.0):
         super().__init__()
-        self.reg = nn.SmoothL1Loss()  # aykırı puanlara MSE'den daha dayanıklı
+        self.reg = nn.SmoothL1Loss()
         self.bce = nn.BCEWithLogitsLoss()
         self.w = bce_weight
 
@@ -112,7 +111,7 @@ def main():
     ap.add_argument("--lr-ft", type=float, default=1e-4)
     ap.add_argument("--patience", type=int, default=4)
     ap.add_argument("--bce-weight", type=float, default=1.0,
-                    help="ikili kayıp ağırlığı (0 = sadece regresyon, eski davranış)")
+                    help="ikili kayıp ağırlığı (0 = sadece regresyon)")
     ap.add_argument("--select", default="auc", choices=["auc", "mae"],
                     help="en iyi modeli val AUC (ayırma) ya da val MAE ile seç")
     ap.add_argument("--workers", type=int, default=2)
@@ -182,7 +181,6 @@ def main():
     save_json(history, res / "history.json")
     plot_history(history, ["loss", "mae", "auc"], res / "loss.png", args.name)
 
-    # En iyi ağırlıklarla son değerlendirme
     model.load_state_dict(torch.load(out, map_location=device))
     final = {"name": args.name, "use_aux": use_aux, "freeze_epochs": args.freeze_epochs,
              "epochs_run": len(history), "select": args.select, "best_val": sign * best,

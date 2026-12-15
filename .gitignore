@@ -21,6 +21,10 @@ ml/weights/
 *.pt
 *.pth
 *.npz
+!ml/weights/
+ml/weights/*
+!ml/weights/outfit_scorer.pt
+!ml/weights/pattern_classifier.pt
 ml/data/*_images/
 ml/data/raw/
 runs/

@@ -20,7 +20,7 @@ parçaların ürün adlarından çıkarılan desenlerdir (models/patterns.py).
             3.076 uyumlu + 4.000 uyumsuz kombin) -> literatürle karşılaştırılabilir
             AUC için CSV. Parça adları için --json test_no_dup.json da verilmeli.
 
-Gerekli dosyalar (bkz. docs/AI_ARASTIRMA.md):
+Gerekli dosyalar:
   polyvore/{train,valid,test}_no_dup.json, fashion_compatibility_prediction.txt
       (github.com/xthan/polyvore-dataset -> polyvore.tar.gz)
   images/<set_id>/<index>.jpg   (Hugging Face: Marqo/polyvore, Apache-2.0; item_ID = <set_id>_<index>)
@@ -41,7 +41,7 @@ from PIL import Image
 
 from models.patterns import label_from_name
 
-CELL = 224  # her parça 224x224, kolaj 448x448
+CELL = 224
 MAX_ITEMS = 4
 
 
@@ -89,14 +89,13 @@ def from_outfits(args, rng) -> list[tuple]:
     if args.limit:
         outfits = outfits[: args.limit]
 
-    # Kategori -> (set_id, index, ad) havuzu: negatif üretmek için
     pool: dict[int, list[tuple[str, int, str]]] = defaultdict(list)
     for o in outfits:
         for it in o["items"]:
             pool[it["categoryid"]].append((o["set_id"], it["index"], it["name"]))
 
     likes = np.array([o.get("likes", 0) for o in outfits], dtype=float)
-    ranks = np.log1p(likes).argsort().argsort() / max(len(likes) - 1, 1)  # 0-1 yüzdelik
+    ranks = np.log1p(likes).argsort().argsort() / max(len(likes) - 1, 1)
 
     rows = []
     for k, (o, r) in enumerate(zip(outfits, ranks)):
@@ -108,7 +107,7 @@ def from_outfits(args, rng) -> list[tuple]:
         neg, neg_names = [], []
         for it in items:
             s2, i2, n2 = sid, it["index"], it["name"]
-            for _ in range(20):  # aynı kategoriden, başka kombinden bir parça
+            for _ in range(20):
                 c = rng.choice(pool[it["categoryid"]])
                 if c[0] != sid:
                     s2, i2, n2 = c

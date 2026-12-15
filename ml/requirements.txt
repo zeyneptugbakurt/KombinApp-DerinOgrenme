@@ -12,7 +12,4 @@ matplotlib
 torch
 torchvision
 firebase-admin
-# İsteğe bağlı: kıyafet tespiti için
-ultralytics
-# İsteğe bağlı: canlı demo arayüzü
 gradio

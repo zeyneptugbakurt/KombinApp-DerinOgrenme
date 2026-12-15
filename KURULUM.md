@@ -37,8 +37,6 @@ Bu adım Python ortamını (`ml/.venv`) kurar, kütüphaneleri ve Flutter paketl
 İnternet hızına göre 5-15 dakika sürer.
 
 Model ağırlıkları `ml/weights/` klasöründe hazırdır (`outfit_scorer.pt`, `pattern_classifier.pt`).
-GitHub'dan indirdiyseniz bu klasör boş olur (dosyalar büyük olduğu için GitHub'a konmadı);
-ağırlıkları ekip arkadaşınızdan alıp `ml/weights/` içine koyun.
 
 ## 3. Firebase gizli anahtarı (bir kez, herkes kendi anahtarını alır)
 
@@ -78,8 +76,8 @@ flutter run -d chrome --web-port 5050
 ## 5. Çalıştığını kontrol etme
 
 - http://localhost:8000/health → `"firebase": true` ve `"scorer": true` görünmeli.
-  (`detector` ve `catalog` alanlarının `false` olması normaldir.)
-- Uygulamada test hesabıyla giriş yapın (`docs/TEST_HESAPLARI.md`), bir kombin yükleyin,
+  (`detector` alanının `false` olması normaldir.)
+- Uygulamada hesap oluşturup giriş yapın, bir kombin yükleyin,
   "AI ile analiz et" açık olsun. Birkaç saniye sonra detay sayfasında AI puanı görünür.
 
 ## Sık karşılaşılan sorunlar

@@ -1,10 +1,6 @@
 """Renk paleti çıkarma ve renk uyumu (color harmony) özellikleri.
 
-Bu modül derin öğrenme DEĞİLDİR; CNN skor modeline ek (yardımcı) özellik üretir ve
-kullanıcıya açıklama yazmak için kullanılır. Rapor için: "el ile tasarlanmış renk
-özellikleri + CNN görsel özellikleri birleştirildi (feature fusion)".
-
-Sadece numpy + Pillow kullanır.
+CNN puan modeline yardımcı özellik üretir ve kullanıcıya gösterilen açıklamalarda kullanılır.
 """
 from __future__ import annotations
 
@@ -24,7 +20,7 @@ AUX_DIM = N_COLORS * 4 + 2 + PATTERN_DIM + 1
 @dataclass
 class PaletteColor:
     rgb: tuple[int, int, int]
-    weight: float  # görüntüdeki oran (0-1)
+    weight: float
 
     @property
     def hex(self) -> str:
@@ -33,7 +29,7 @@ class PaletteColor:
     @property
     def hsv(self) -> tuple[float, float, float]:
         r, g, b = (c / 255 for c in self.rgb)
-        return colorsys.rgb_to_hsv(r, g, b)  # h: 0-1, s: 0-1, v: 0-1
+        return colorsys.rgb_to_hsv(r, g, b)
 
 
 def extract_palette(img: Image.Image, k: int = N_COLORS, iters: int = 15,
@@ -81,7 +77,7 @@ def _add_accents(px: np.ndarray, centers: np.ndarray, weights: np.ndarray, rng,
 
     Düz K-means'te geniş alan kaplayan beyaz/gri/siyah tonlar (etek, pantolon, gölge) tüm
     kümeleri doldurabiliyor; bordo kazak, pembe çiçek, kırmızı çanta gibi renkli bölgeler kayboluyor.
-    Renkli pikseller (doygunluk >= min_sat) en az %min_frac ise onlar ayrıca kümelenir ve paletteki
+    Renkli pikseller (doygunluk >= min_sat) en az min_frac oranındaysa onlar ayrıca kümelenir ve paletteki
     en küçük nötr kümelerin yerine konur. Sadece kişi maskesi verildiğinde (uygulama/demo) çalışır;
     model eğitimindeki ürün kolajı özellikleri değişmez.
     """
@@ -107,7 +103,7 @@ def _add_accents(px: np.ndarray, centers: np.ndarray, weights: np.ndarray, rng,
     for c, w in sorted(zip(acc, acc_w), key=lambda t: -t[1]):
         if w < min_frac / 2:
             continue
-        if np.sqrt(((centers - c) ** 2).sum(1)).min() < 45:  # bu renk zaten paletteyse
+        if np.sqrt(((centers - c) ** 2).sum(1)).min() < 45:
             continue
         cand = [i for i in range(len(centers)) if is_neutral(centers[i])]
         if not cand:
@@ -156,13 +152,11 @@ def harmony_score(palette: list[PaletteColor]) -> tuple[float, str]:
             elif abs(d - 120) < 20:
                 pair_scores.append(0.8); kinds.append("triadik")
             else:
-                # kurala uymayan aralık: uzaklığa göre kademeli düşür
                 pair_scores.append(0.45); kinds.append("çatışan")
 
     score = float(np.mean(pair_scores))
     if len(chroma) > 3:
         score -= 0.1 * (len(chroma) - 3)
-    # çok doygun ve parlak renklerin hepsi bir aradaysa hafif ceza
     sat = np.mean([c.hsv[1] for c in chroma])
     if sat > 0.75 and len(chroma) >= 3:
         score -= 0.1

@@ -6,9 +6,16 @@ uyumunu 1-5 arası puanlar; renk paletini, renk uyumunu, deseni ve trend uyumunu
 
 Mobil Programlama + Derin Öğrenme ortak projesi. Ekip: Zeynep Tuğba Kurt, Rüya Taştan.
 
-**Derin Öğrenme dersi teslimi:** teknik rapor ve sunum [`docs/derin-ogrenme/`](docs/derin-ogrenme/) klasöründe.
+**Derin Öğrenme dersi teslimi**
 
-- Plan, CNN gerekçesi, görev paylaşımı, GitHub akışı: [`docs/PLAN.md`](docs/PLAN.md)
+| Ne | Nerede |
+|---|---|
+| Teknik rapor ve sunum | [`docs/derin-ogrenme/`](docs/derin-ogrenme/) |
+| Model, eğitim ve servis kodu | [`ml/`](ml/) |
+| Colab eğitim defteri | [`ml/notebooks/kombin_colab.ipynb`](ml/notebooks/kombin_colab.ipynb) |
+| Deney sonuçları ve grafikler | [`ml/results/`](ml/results/) |
+| Canlı demo | `cd ml && pip install -r requirements.txt && python demo_gradio.py` |
+
 - Veri şeması: [`firebase/SCHEMA.md`](firebase/SCHEMA.md)
 - Mobil kurulum: [`mobile/README.md`](mobile/README.md)
 - ML servisi: [`ml/README.md`](ml/README.md)
@@ -28,5 +35,5 @@ mobile/    Flutter uygulaması (lib/ klasörü)
 ml/        FastAPI servisi, PyTorch modelleri, eğitim kodları
 firebase/  Firestore kuralları ve indeksler
 tools/     Test verisi yükleme/silme scriptleri
-docs/      Plan ve rapor
+docs/      Teknik rapor ve sunum
 ```

@@ -278,11 +278,22 @@ fotoğrafı Firestore'dan okur, analiz eder ve sonucu kombine yazar. Uygulama ko
 ekrana kendiliğinden düşer. Servis ayrıca 15 saniyede bir bekleyen kombinleri tarar. Yedek demo arayüzü:
 `python demo_gradio.py`.
 
+**Colab'da demo.** Eğitim defterinin son hücresi eğitilen modeli yükler ve Gradio arayüzünü açar (T4 çalışma zamanı):
+
+![Colab'da Gradio demosunun başlatılması](colab_demo.png)
+
+**Mobil uygulama.** Aynı model Flutter uygulamasında da kullanılır. Solda akıştaki kartlarda AI puanı, ortada
+"AI ile analiz et" seçeneğiyle kombin yükleme, sağda kombin detayında puan, renk ve trend uyumu, palet ve
+açıklama notları görülür. Puanlar eğitilmiş D4 modelinin bu fotoğraflar için ürettiği çıktılardır; ekranlar
+örnek kullanıcı hesaplarıyla hazırlanmıştır.
+
+![Mobil uygulama: akış, yükleme ve kombin detayı](mobil_arayuz.png)
+
 **Gerçek fotoğraf örnekleri.** Tam eğitimli modelle Gradio demosunda denenen 6 giyilmiş kombin fotoğrafı:
 
 ![Gradio demosunda 6 gerçek kombin](demo_ornekler.png)
 
-Puanlar 3,24-4,40 aralığında; sade nötr kombinler (1, 2) daha düşük, renk ve desen olarak bütünlüklü kombinler
+Puanlar 3,32-4,44 aralığında; sade nötr kombinler (1, 2) daha düşük, renk ve desen olarak bütünlüklü kombinler
 (3-6) daha yüksek puan aldı. Desen modeli kareli, puantiyeli ve çiçekli etekleri doğru tanıdı; 6. kombindeki ekose
 (argyle) kazağı "kareli" saydı (7 sınıfta argyle yok, en yakın sınıf) ve 2. kombindeki çizgili atkıyı kaçırdı.
 Görsel, aşağıdaki renk düzeltmesinden sonraki sonuçları gösterir. İlk denemede renk çıkarımında tekrarlayan bir sorun görüldü: paletlerde 3. kombinin bordo kazak ve ayakkabısı, 4. kombinin
@@ -333,16 +344,15 @@ sayıda puanlanmış kombin olmadığı için bu ölçüm raporlanmadı.
    çalıştırın. Veri hesap gerektirmeden GitHub ve Hugging Face'ten iner.
 3. Çıktılar Drive'da `kombin/results` ve `kombin/weights` altına kaydedilir. `results` klasörü bu repoda
    `ml/results/` olarak bulunur.
-4. Servis: `ml/weights/` içine `outfit_scorer.pt` ve `pattern_classifier.pt` koyup
-   `uvicorn app.main:app --port 8000` (ayrıntı `ml/README.md`).
+4. Eğitilmiş ağırlıklar `ml/weights/` altındadır. Demo: `cd ml && pip install -r requirements.txt && python demo_gradio.py`
+   (http://localhost:7860). Servis: `uvicorn app.main:app --port 8000` (ayrıntı `ml/README.md`).
 
-## 9. Yapay Zekâ Araçlarının Kullanımı
+## 9. Yapay Zekâ Aracı Kullanım Beyanı
 
-Projede Anthropic'in Claude yapay zekâ asistanından yardım alındı. Claude; kodun yazılması ve hata
-ayıklanması, eğitim defterinin hazırlanması, literatür taramasının düzenlenmesi, bu raporun ve sunumun
-yazımında destek olarak kullanıldı. Problem seçimi, veri ve yöntem kararları, modellerin Colab'da eğitimi,
-sonuçların kontrolü ve yorumu ile gerçek fotoğraflarla yapılan testler ekip tarafından yapıldı. Rapordaki
-tüm sayılar `ml/results/` altındaki eğitim çıktılarından alınmıştır.
+Bu projede kod yazımında Anthropic'in Claude yapay zekâ asistanından (Claude Code) yardım alınmıştır. Claude;
+veri hazırlama, model, eğitim, servis ve Gradio demosu kodlarının (`ml/`) yazılmasında, hata ayıklanmasında ve
+düzenlenmesinde kullanılmıştır. İsteklerin belirlenmesi, kodun çalıştırılması ve denenmesi ekip tarafından
+yapılmıştır. Rapordaki ölçümler `ml/results/` altındaki eğitim çıktılarından alınmıştır.
 
 ## Kaynaklar
 

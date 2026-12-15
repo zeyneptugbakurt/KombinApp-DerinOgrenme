@@ -31,9 +31,6 @@ outfits/{outfitId}
   createdAt: timestamp
   ├── ratings/{uid}      value: 0.5..5 (0.5 adım), updatedAt
   └── comments/{id}      userId, userName, text, createdAt
-
-catalog/{productId}      (mağaza eşleştirme için ürün kataloğu, ML ekibi doldurur)
-  store, name, category, url, imageUrl, color
 ```
 
 ## Tasarım kararları

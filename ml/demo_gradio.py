@@ -1,4 +1,4 @@
-"""Canlı demo arayüzü (sunumdaki 9-10. slaytlar).
+"""Canlı demo arayüzü.
 
 Kombin fotoğrafı yüklenir; 1-5 uyum puanı, renk paleti, renk uyumu, trend uyumu,
 tespit edilen desenler ve öneri notları gösterilir.
@@ -10,8 +10,9 @@ tespit edilen desenler ve öneri notları gösterilir.
 from __future__ import annotations
 
 import argparse
-
+import json
 import os
+import time
 
 import gradio as gr
 
@@ -27,11 +28,10 @@ def palette_html(hexes: list[str]) -> str:
 
 
 def _log(img, r):
-    """DEMO_LOG klasörü verilirse her analizi (görsel + sonuç) sunum için kaydeder."""
+    """DEMO_LOG klasörü verilirse her analizi (görsel + sonuç) kaydeder."""
     out = os.environ.get("DEMO_LOG")
     if not out:
         return
-    import json, time
     os.makedirs(out, exist_ok=True)
     stem = os.path.join(out, time.strftime("%H%M%S"))
     img.convert("RGB").save(stem + ".jpg", quality=90)

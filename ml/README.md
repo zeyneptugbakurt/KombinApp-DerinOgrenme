@@ -10,6 +10,16 @@ pip install -r requirements.txt
 GPU yoksa eğitimi **Google Colab**'da yapın (repo'yu Colab'a klonlayın, `weights/*.pt`
 dosyalarını Drive'a kaydedin).
 
+Eğitilmiş ağırlıklar repoda hazırdır: `weights/outfit_scorer.pt` (D4, 6. epoch) ve
+`weights/pattern_classifier.pt`.
+
+## Canlı demo
+
+```bash
+python demo_gradio.py
+```
+http://localhost:7860 açılır. Firebase gerekmez.
+
 ## Servisi çalıştır
 
 ```bash
@@ -30,7 +40,7 @@ export GOOGLE_APPLICATION_CREDENTIALS=~/gizli/kombin-service-account.json
 
 Tüm eğitim **Google Colab**'da tek defterle, baştan sona tekrar üretilebilir şekilde yapılır:
 [`notebooks/kombin_colab.ipynb`](notebooks/kombin_colab.ipynb) (Colab'da Dosya → Defteri aç → GitHub,
-`zeyneptugbakurt/KombinApp`, branch `zeynep`). Defter sırasıyla:
+`zeyneptugbakurt/KombinApp-DerinOgrenme`, branch `main`). Defter sırasıyla:
 
 1. Maryland Polyvore JSON'larını (GitHub) ve görsellerini (Hugging Face `Marqo/polyvore`, Apache-2.0) indirir; hesap gerekmez.
 2. `training.prepare_polyvore` ile 1-5 puan etiketli kolaj verisi (train/val/test) ve Han vd.
@@ -59,11 +69,6 @@ python -m training.evaluate --csv data/app_real.csv --name gercek_foto
 sadece kıyafet piksellerinden (baş ve ten hariç) hesaplanır, desen modeli ve CNN'e
 arka planı beyaza boyanmış görüntü verilir (eğitimdeki beyaz zeminli ürün görsellerine benzer).
 
-Mağaza kataloğu (Rüya):
-```bash
-python -m training.build_catalog_index --catalog data/catalog.csv --imagenet
-```
-
 CSV biçimleri `training/datasets.py` dosyasının başında anlatılıyor.
 
 ## Dosyalar
@@ -72,7 +77,7 @@ CSV biçimleri `training/datasets.py` dosyasının başında anlatılıyor.
 |---|---|
 | `models/color.py` | K-means renk paleti, renk çemberi uyum kuralları |
 | `models/trend.py` | Lab Delta-E ile trend renklerine uzaklık |
-| `models/networks.py` | OutfitScorer (1-5), PatternClassifier, EmbeddingNet (CNN) |
+| `models/networks.py` | OutfitScorer (1-5), PatternClassifier (CNN) |
 | `models/patterns.py` | Desen sınıfları, ürün adından zayıf etiket, desen histogramı |
 | `models/features.py` | Renk/trend/desen özellik vektörü ve kural tabanlı puan (Deney 1) |
 | `training/metrics.py` | MAE, Spearman, Accuracy, F1, AUC, grafikler |
@@ -80,8 +85,7 @@ CSV biçimleri `training/datasets.py` dosyasının başında anlatılıyor.
 | `models/segmenter.py` | Kişi segmentasyonu (arka planı analizden çıkarır) |
 | `training/evaluate.py` | Uçtan uca hattı herhangi bir CSV'de ölçer |
 | `training/export_app_ratings.py` | Uygulamadaki puanlı kombinleri test kümesine çevirir |
-| `models/detector.py` | YOLO kıyafet tespiti (ağırlık yoksa tüm görüntü) |
-| `models/retrieval.py` | Katalogda kosinüs benzerliği araması |
+| `models/detector.py` | Kıyafet bölgeleri (üst, alt, ayakkabı); YOLO ağırlığı varsa tespit |
 | `app/pipeline.py` | Uçtan uca analiz |
 | `app/main.py` | FastAPI uç noktaları, Firestore'a yazma |
-| `data/trends.json` | Sezon renk/desen trendleri (kaynaklı güncelleyin) |
+| `data/trends.json` | Sezon renk/desen trendleri |

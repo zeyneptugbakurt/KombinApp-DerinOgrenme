@@ -1,7 +1,7 @@
-"""Uçtan uca analiz: fotoğraf -> tespit -> renk/trend -> CNN puanı -> mağaza eşleştirme."""
+"""Uçtan uca analiz: fotoğraf -> kişi ayırma -> desen, renk, trend -> CNN puanı."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -10,7 +10,6 @@ from PIL import Image
 from models.detector import GarmentDetector
 from models.features import compute_features, rule_score
 from models.segmenter import PersonSegmenter
-from models.retrieval import CatalogIndex
 from models.trend import TrendScorer
 
 WEIGHTS = Path(__file__).resolve().parents[1] / "weights"
@@ -25,7 +24,6 @@ class AnalysisResult:
     palette: list[str]
     patterns: list[str]
     notes: list[str]
-    matches: list[dict] = field(default_factory=list)
 
     def to_firestore(self) -> dict:
         return {
@@ -44,18 +42,11 @@ class OutfitAnalyzer:
         self.detector = GarmentDetector(WEIGHTS / "yolo_deepfashion2.pt")
         self.segmenter = PersonSegmenter()
         self.trends = TrendScorer()
-        self.catalog = CatalogIndex(WEIGHTS / "catalog_index.npz")
-        self.scorer = self._load_torch_model("outfit_scorer.pt", "OutfitScorer",
-                                             strict_aux=True)
+        self.scorer = self._load_torch_model("outfit_scorer.pt", "OutfitScorer")
         self.pattern = self._load_torch_model("pattern_classifier.pt", "PatternClassifier")
-        self.embedder = self._load_torch_model("embedding_net.pt", "EmbeddingNet")
-        if self.embedder is None and self.catalog.ready and self.catalog.emb.shape[1] == 2048:
-            # Katalog --imagenet ile indekslendiyse aynı eğitimsiz modeli kullan
-            from models.networks import EmbeddingNet
-            self.embedder = EmbeddingNet(imagenet_only=True).eval()
 
     @staticmethod
-    def _load_torch_model(fname: str, cls_name: str, strict_aux: bool = False):
+    def _load_torch_model(fname: str, cls_name: str):
         """Ağırlık varsa modeli yükler, yoksa None (servis yine çalışır)."""
         path = WEIGHTS / fname
         if not path.exists():
@@ -65,7 +56,7 @@ class OutfitAnalyzer:
         model = getattr(networks, cls_name)(pretrained=False)
         try:
             model.load_state_dict(torch.load(path, map_location="cpu"))
-        except RuntimeError as e:  # eski (0-5, desensiz) ağırlık dosyası
+        except RuntimeError as e:
             print(f"[uyarı] {fname} yüklenemedi, kural tabanlı puana dönülüyor: {e}")
             return None
         model.eval()
@@ -77,11 +68,9 @@ class OutfitAnalyzer:
 
     def analyze(self, img: Image.Image) -> AnalysisResult:
         img = img.convert("RGB")
-        # Kişi segmentasyonu: arka planı (duvar, zemin) analizden çıkar
         person = self.segmenter(img)
         detections = self.detector(img, person)
 
-        # Desen (model varsa): her kıyafet bölgesi için; emin olmadığı bölgeyi atla
         patterns: list[str] = []
         if self.pattern is not None:
             import torch
@@ -92,17 +81,15 @@ class OutfitAnalyzer:
                     if float(p.max()) >= 0.5:
                         patterns.append(PATTERNS[int(p.argmax())])
 
-        # Renk paleti: kişi varsa sadece kıyafet pikselleri (baş ve ten hariç)
         if person is not None:
             f = compute_features(img, patterns, self.trends, mask=person.garment_mask(img))
-            scorer_input = person.masked(img, person.box)  # beyaz zeminli, eğitime benzer
+            scorer_input = person.masked(img, person.box)
         else:
             garment_crops = [d.crop for d in detections]
             f = compute_features(_concat(garment_crops) if garment_crops else img,
                                  patterns, self.trends)
             scorer_input = img
 
-        # Genel puan (1-5): eğitilmiş CNN varsa o, yoksa kural tabanlı formül (Deney 1)
         if self.scorer is not None:
             import torch
             aux = torch.from_numpy(f.aux).unsqueeze(0)
@@ -112,16 +99,6 @@ class OutfitAnalyzer:
             score = rule_score(f)
         harmony, harmony_kind, trend, trend_colors = f.harmony, f.harmony_kind, f.trend, f.trend_colors
         palette = f.palette
-
-        # Mağaza eşleştirme
-        matches: list[dict] = []
-        if self.embedder is not None and self.catalog.ready:
-            import torch
-            with torch.no_grad():
-                for d in detections:
-                    q = self.embedder(self._tensor(d.crop))[0].numpy()
-                    for m in self.catalog.search(q, d.category, top_k=1):
-                        matches.append({"category": d.category, **m.__dict__})
 
         notes = [f"Renk düzeni: {harmony_kind}."]
         if trend_colors:
@@ -146,7 +123,6 @@ class OutfitAnalyzer:
             palette=[c.hex for c in palette],
             patterns=patterns,
             notes=notes,
-            matches=matches,
         )
 
 

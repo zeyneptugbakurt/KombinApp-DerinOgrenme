@@ -1,16 +1,12 @@
-"""Derin öğrenme modelleri (PyTorch). Hepsi CNN tabanlı, ImageNet ön-eğitimli
-omurga (backbone) üzerinde transfer öğrenme ile eğitilir.
+"""Derin öğrenme modelleri (PyTorch): ImageNet ön-eğitimli EfficientNet-B0 ile transfer öğrenme.
 
-1) OutfitScorer      : Kombin fotoğrafı + renk/trend/desen özellikleri -> 1-5 puan (regresyon)
-2) PatternClassifier : Kıyafet kırpıntısı -> desen sınıfı (düz, çizgili, çiçekli...)
-3) EmbeddingNet      : Kıyafet kırpıntısı -> 256 boyutlu birim vektör (mağaza ürünü
-                       eşleştirme için, triplet loss ile metrik öğrenme)
+OutfitScorer      : kombin fotoğrafı + renk/trend/desen özellikleri -> 1-5 puan
+PatternClassifier : kıyafet kırpıntısı -> desen sınıfı
 """
 from __future__ import annotations
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 from torchvision import models, transforms
 
 from .color import AUX_DIM
@@ -30,7 +26,7 @@ eval_tf = transforms.Compose([
 train_tf = transforms.Compose([
     transforms.RandomResizedCrop(224, scale=(0.75, 1.0)),
     transforms.RandomHorizontalFlip(),
-    # DİKKAT: ColorJitter'da hue değiştirmiyoruz, çünkü renk etiketin parçası.
+    # Renk etiketin parçası olduğu için ton (hue) değiştirilmez.
     transforms.ColorJitter(brightness=0.15, contrast=0.15),
     transforms.ToTensor(),
     transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
@@ -93,22 +89,3 @@ class PatternClassifier(nn.Module):
 
     def forward(self, x):
         return self.fc(self.pool(self.backbone(x)).flatten(1))
-
-
-class EmbeddingNet(nn.Module):
-    """ResNet50 omurga + projeksiyon; çıktı L2-normalize edilir, böylece
-    iki ürün arasındaki benzerlik = kosinüs benzerliği = iç çarpım."""
-
-    def __init__(self, dim: int = 256, pretrained: bool = True,
-                 imagenet_only: bool = False):
-        """imagenet_only=True: eğitim yapmadan, ImageNet özelliklerini (2048-d)
-        doğrudan kullanır. 1 haftalık planda başlangıç/baseline budur."""
-        super().__init__()
-        w = models.ResNet50_Weights.DEFAULT if (pretrained or imagenet_only) else None
-        r = models.resnet50(weights=w)
-        self.backbone = nn.Sequential(*list(r.children())[:-1])  # fc hariç
-        self.proj = nn.Identity() if imagenet_only else nn.Linear(2048, dim)
-
-    def forward(self, x):
-        f = self.backbone(x).flatten(1)
-        return F.normalize(self.proj(f), dim=1)

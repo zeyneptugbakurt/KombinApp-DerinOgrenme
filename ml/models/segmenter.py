@@ -3,7 +3,7 @@
 torchvision'daki ön-eğitimli DeepLabV3 (MobileNetV3-Large omurga, COCO'nun VOC
 sınıflarıyla eğitilmiş) ile her pikselin "insan" olup olmadığı bulunur. Ek paket
 gerekmez; ilk çalışmada ~42 MB ağırlık indirilir. Model yüklenemezse veya fotoğrafta
-insan yoksa None döner ve servis eski davranışa (tüm görüntü) geri döner.
+insan yoksa None döner ve tüm görüntü analiz edilir.
 
 Ayrıca açık ten rengindeki pikseller (YCrCb kuralı) ve baş bölgesi paletten çıkarılır,
 böylece palet büyük ölçüde sadece kıyafetten oluşur.
@@ -20,7 +20,7 @@ PERSON = 15  # VOC sınıf indeksi
 
 @dataclass
 class PersonMask:
-    mask: np.ndarray                  # (H, W) bool, insan pikselleri
+    mask: np.ndarray
     box: tuple[int, int, int, int]    # insanın sınır kutusu x1, y1, x2, y2
 
     def garment_mask(self, img: Image.Image, head_frac: float = 0.13) -> np.ndarray:
@@ -33,10 +33,9 @@ class PersonMask:
         skin = (cr >= 138) & (cr <= 173) & (cb >= 77) & (cb <= 127)
         # Ten tonu turuncuya yakın (~2-45°). Pembe, bordo, kırmızı gibi mora kayan tonlar YCbCr
         # aralığına girse de giysidir; bunları ten saymayınca paletten düşmüyorlar.
-        hue = np.asarray(img.convert("HSV"), dtype=np.int16)[..., 0]  # 0-255 = 0-360°
+        hue = np.asarray(img.convert("HSV"), dtype=np.int16)[..., 0]
         skin &= (hue >= 1) & (hue <= 32)
         g = m & ~skin
-        # Bej/pembe giysi ten sanılıp çoğu silindiyse ten filtresinden vazgeç
         return g if g.sum() > 0.35 * m.sum() else m
 
     def masked(self, img: Image.Image, box=None) -> Image.Image:
@@ -52,13 +51,12 @@ class PersonSegmenter:
         self.min_frac = min_frac
         self.model = None
         try:
-            import torch  # noqa: F401
             from torchvision.models.segmentation import (
                 DeepLabV3_MobileNet_V3_Large_Weights, deeplabv3_mobilenet_v3_large)
             w = DeepLabV3_MobileNet_V3_Large_Weights.DEFAULT
             self.model = deeplabv3_mobilenet_v3_large(weights=w).eval()
             self.tf = w.transforms()
-        except Exception as e:  # noqa: BLE001  (internet yok, torch yok...)
+        except Exception as e:
             print(f"[uyarı] kişi segmentasyonu kapalı: {e}")
 
     def __call__(self, img: Image.Image) -> PersonMask | None:

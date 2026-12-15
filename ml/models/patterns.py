@@ -4,7 +4,7 @@ desen histogramı.
 Polyvore'da desen etiketi yok, ama ürün adları desen içerir ("striped linen shirt",
 "floral midi dress"). Anahtar kelime eşleşmesiyle her ürüne en fazla bir desen
 sınıfı atanır (zayıf denetim / weak supervision). Birden fazla sınıfa uyan ürün
-belirsiz sayılıp atılır. Bu etiketler gürültülüdür; sunumda sınırlılık olarak yazılır.
+belirsiz sayılıp atılır.
 """
 from __future__ import annotations
 
@@ -32,8 +32,6 @@ _NOT_PLAIN = re.compile(
     r"\b(print|printed|pattern|patterned|graphic|logo|embroider(ed|y)|lace|sequin\w*|"
     r"tie[- ]?dye|camo\w*|paisley|jacquard|metallic|beaded|slogan|denim|jean)\b")
 
-# Desen etiketi verilecek Polyvore kategorileri (giysi, ayakkabı, çanta, eşarp).
-# Takı, kozmetik, ev eşyası dışarıda.
 WEARABLE_CATS = set(range(2, 34)) | set(range(35, 51)) | {104, 105, 343} | set(range(236, 260))
 
 

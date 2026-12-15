@@ -7,7 +7,7 @@ hedef alınarak CSV'ye yazılır. Fotoğraflar repo dışına (varsayılan data/
 
     export GOOGLE_APPLICATION_CREDENTIALS=~/Desktop/gizli/<anahtar>.json
     python -m training.export_app_ratings --out data/app_real.csv --min-ratings 2
-    python -m training.evaluate --csv data/app_real.csv --weights weights/outfit_scorer.pt
+    python -m training.evaluate --csv data/app_real.csv
 """
 from __future__ import annotations
 

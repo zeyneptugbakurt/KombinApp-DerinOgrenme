@@ -1,4 +1,4 @@
-"""Ortak metrikler ve grafikler (sunumdaki 7-8. slaytlar buradan beslenir)."""
+"""Ortak metrikler ve grafikler."""
 from __future__ import annotations
 
 import json
@@ -7,10 +7,10 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-from scipy.stats import spearmanr  # noqa: E402
-from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+from scipy.stats import spearmanr
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
                              roc_auc_score)
 
 THRESHOLD = 2.0  # puan > 2.0 ise "uyumlu" tahmini (hedefler: uyumsuz 1.0, uyumlu 3-5)
@@ -80,7 +80,7 @@ def plot_confusion(pred, target, names, out: Path, title: str):
 
 def save_json(obj, out: Path):
     out.parent.mkdir(parents=True, exist_ok=True)
-    def clean(o):  # NaN geçerli JSON değil; null yaz
+    def clean(o):
         if isinstance(o, float) and o != o:
             return None
         if isinstance(o, dict):

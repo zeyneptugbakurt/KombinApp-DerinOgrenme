@@ -1,9 +1,6 @@
-"""Kıyafet tespiti (detection): fotoğraftaki üst, alt, elbise, ayakkabı... parçalarını bulur.
+"""Kıyafet bölgelerini (üst, alt, ayakkabı) bulur.
 
-Önerilen yol: DeepFashion2 veri setiyle ince ayar yapılmış bir YOLO modeli (YOLO da
-bir CNN tabanlı tek-aşamalı dedektördür). Eğitim komutu README'de.
-Ağırlık dosyası yoksa tüm görüntü tek parça kabul edilir (fallback), böylece servis
-model hazır olmadan da çalışır.
+weights/yolo_deepfashion2.pt varsa YOLO kullanılır; yoksa kişi kutusu oransal bölgelere ayrılır.
 """
 from __future__ import annotations
 
@@ -12,7 +9,6 @@ from pathlib import Path
 
 from PIL import Image
 
-# DeepFashion2'nin 13 sınıfını uygulamadaki kategorilere eşliyoruz.
 DF2_TO_APP = {
     "short_sleeved_shirt": "ust", "long_sleeved_shirt": "ust",
     "short_sleeved_outwear": "dis_giyim", "long_sleeved_outwear": "dis_giyim",
@@ -37,7 +33,7 @@ class GarmentDetector:
         self.min_conf = min_conf
         self.model = None
         if Path(weights).exists():
-            from ultralytics import YOLO  # isteğe bağlı bağımlılık
+            from ultralytics import YOLO
             self.model = YOLO(str(weights))
 
     def __call__(self, img: Image.Image, person=None) -> list[Detection]:
@@ -62,13 +58,12 @@ class GarmentDetector:
 
     @staticmethod
     def _heuristic_regions(img: Image.Image, person=None) -> list[Detection]:
-        """Dedektör yokken (1 haftalık plan) boy fotoğrafını kabaca bölgelere ayırır:
-        üst gövde, alt gövde, ayakkabı. Ayakta, önden çekilmiş fotoğraf varsayar.
-        Raporda "sezgisel bölgeleme, gelecekte YOLO ile değiştirilecek" diye belirtin."""
+        """Kişi kutusunu üst gövde, alt gövde ve ayakkabı bölgelerine ayırır.
+        Ayakta, önden çekilmiş fotoğraf varsayar."""
         w, h = img.size
         ox, oy = 0, 0
         src = img
-        if person is not None:  # kişi kutusuna göre, arka planı beyaz
+        if person is not None:
             x1, y1, x2, y2 = person.box
             ox, oy, w, h = x1, y1, x2 - x1, y2 - y1
             src = person.masked(img)

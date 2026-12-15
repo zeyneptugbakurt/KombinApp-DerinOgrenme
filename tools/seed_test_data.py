@@ -29,7 +29,6 @@ DOMAIN = "kombin.app"
 FS = f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents"
 
 
-# ----------------------------------------------------------------- HTTP
 def _req(url, body=None, token=None, method=None):
     data = None if body is None else json.dumps(body).encode()
     r = urllib.request.Request(url, data=data, method=method or ("POST" if data else "GET"))
@@ -57,7 +56,6 @@ def account(username):
     return r["localId"], r["idToken"]
 
 
-# ------------------------------------------------------- Firestore değerleri
 def val(v):
     if v is None:
         return {"nullValue": None}
@@ -84,7 +82,6 @@ def put(path, fields, token):
         raise SystemExit(f"{path}: {r['error']}")
 
 
-# ------------------------------------------------------------- Resim çizimi
 def draw_outfit(bg, top, bottom, shoes, w=450, h=600):
     """Düz zemin üzerinde üst + alt + ayakkabı çizer, JPEG baytı döner."""
     px = [[bg] * w for _ in range(h)]
@@ -101,20 +98,16 @@ def draw_outfit(bg, top, bottom, shoes, w=450, h=600):
                 if 0 <= x < w and 0 <= y < h and ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1:
                     px[y][x] = c
 
-    # Üst: gövde + kollar
     rect(150, 60, 300, 230, top)
     rect(100, 60, 150, 170, top)
     rect(300, 60, 350, 170, top)
-    rect(195, 55, 255, 75, bg)  # yaka
-    # Alt: pantolon/etek
+    rect(195, 55, 255, 75, bg)
     rect(160, 250, 290, 300, bottom)
     rect(160, 300, 218, 470, bottom)
     rect(232, 300, 290, 470, bottom)
-    # Ayakkabılar
     ellipse(180, 520, 38, 18, shoes)
     ellipse(270, 520, 38, 18, shoes)
 
-    # 24-bit BMP yaz, sips ile JPEG'e çevir
     pad = (4 - (w * 3) % 4) % 4
     raw = b"".join(
         b"".join(bytes((c[2], c[1], c[0])) for c in px[y]) + b"\0" * pad for y in range(h - 1, -1, -1)
@@ -133,7 +126,6 @@ def hexc(s):
     return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
 
 
-# ------------------------------------------------------------------ Veri
 USERS = ["test_ayse", "test_elif", "test_deniz"]
 
 OUTFITS = [
@@ -168,7 +160,6 @@ OUTFITS = [
       ("ayakkabi", "Kahve bot", None, None)]),
 ]
 
-# (puanlayan, kombin sırası, puan)
 RATINGS = [
     ("test_elif", 0, 4.5), ("test_deniz", 0, 4.0),
     ("test_elif", 1, 3.5), ("test_deniz", 1, 5.0),
@@ -178,7 +169,6 @@ RATINGS = [
     ("test_ayse", 5, 2.5), ("test_elif", 5, 4.0),
 ]
 
-# (yorumlayan, kombin sırası, metin)
 COMMENTS = [
     ("test_elif", 0, "Renkler çok uyumlu, gömleği çok sevdim!"),
     ("test_deniz", 2, "Mint kazak harika durmuş 💚"),

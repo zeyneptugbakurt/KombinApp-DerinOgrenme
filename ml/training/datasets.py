@@ -7,19 +7,14 @@ outfit_scores.csv   -> image_path,score,label,patterns
                        patterns: parçaların desenleri, ";" ile ayrılmış (boş olabilir)
                        (label ve patterns sütunları isteğe bağlı)
 patterns.csv        -> image_path,pattern          (pattern: models.patterns.PATTERNS içinden)
-pairs.csv           -> anchor_path,positive_path,product_id
-                       (anchor = kullanıcı/sokak fotoğrafı kırpıntısı,
-                        positive = aynı ürünün mağaza görseli)
 """
 from __future__ import annotations
 
 import os
-import random
 from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
-
 import pandas as pd
 import torch
 from PIL import Image
@@ -102,27 +97,3 @@ class PatternDataset(Dataset):
         row = self.df.iloc[idx]
         img = Image.open(row.image_path).convert("RGB")
         return self.tf(img), PATTERNS.index(row.pattern)
-
-
-class TripletDataset(Dataset):
-    """(anchor, positive, negative) üçlüleri. Negatif, farklı bir üründen rastgele seçilir."""
-
-    def __init__(self, csv_path: str, transform):
-        self.df = pd.read_csv(csv_path)
-        self.tf = transform
-        self.products = self.df.product_id.unique().tolist()
-        self.by_product = self.df.groupby("product_id").positive_path.apply(list).to_dict()
-
-    def __len__(self):
-        return len(self.df)
-
-    def _load(self, p):
-        return self.tf(Image.open(p).convert("RGB"))
-
-    def __getitem__(self, idx):
-        row = self.df.iloc[idx]
-        neg_pid = row.product_id
-        while neg_pid == row.product_id:
-            neg_pid = random.choice(self.products)
-        neg_path = random.choice(self.by_product[neg_pid])
-        return self._load(row.anchor_path), self._load(row.positive_path), self._load(neg_path)

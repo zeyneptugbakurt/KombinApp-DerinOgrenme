@@ -18,7 +18,7 @@ DEFAULT_TRENDS = Path(__file__).resolve().parents[1] / "data" / "trends.json"
 
 def _hex_to_rgb(h: str) -> tuple[int, int, int]:
     h = h.lstrip("#")
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))  # type: ignore[return-value]
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
 def _rgb_to_lab(rgb) -> np.ndarray:
@@ -61,7 +61,7 @@ class TrendScorer:
 
     def pattern_score(self, patterns: list[str]) -> float:
         if not patterns:
-            return 0.5  # desen modeli yoksa nötr
+            return 0.5
         return float(np.mean([self.patterns.get(p, 0.3) for p in patterns]))
 
     def score(self, palette, patterns: list[str] | None = None) -> tuple[float, list[str]]:
